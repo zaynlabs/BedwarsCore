@@ -38,3 +38,7 @@ scratch/
 tmp/
 *.tmp
 *.log
+
+# Local development deployment scripts
+deploy.py
+deploy.bat
