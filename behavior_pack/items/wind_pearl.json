@@ -1,0 +1,27 @@
+{
+  "format_version": "1.26.30",
+  "minecraft:item": {
+    "description": {
+      "identifier": "bw:wind_pearl",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "item.bw:wind_pearl.name"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "bw_wind_pearl"
+        }
+      },
+      "minecraft:max_stack_size": 16,
+      "minecraft:glint": true,
+      "minecraft:cooldown": {
+        "category": "wind_pearl",
+        "duration": 2.0
+      }
+    }
+  }
+}

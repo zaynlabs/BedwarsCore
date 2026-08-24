@@ -1,0 +1,60 @@
+{
+    "format_version": 2,
+    "header": {
+        "description": "Bedwars Core behavior pack.",
+        "name": "Bedwars Behavior Pack",
+        "uuid": "ee649bcf-256c-4013-9068-6a802b89d756",
+        "version": [
+            1,
+            0,
+            3
+        ],
+        "min_engine_version": [
+            1,
+            26,
+            40
+        ]
+    },
+    "modules": [
+        {
+            "description": "Bedwars Data Module",
+            "type": "data",
+            "uuid": "fa6e90c8-c925-460f-8155-c8a60b753caa",
+            "version": [
+                1,
+                0,
+                3
+            ]
+        },
+        {
+            "description": "Bedwars Script Module",
+            "language": "javascript",
+            "type": "script",
+            "uuid": "8b5a0342-e1d9-48fe-a9b0-13f59e9cbca7",
+            "version": [
+                1,
+                0,
+                3
+            ],
+            "entry": "scripts/main.js"
+        }
+    ],
+    "dependencies": [
+        {
+            "uuid": "66c6e9a8-3093-462a-9c36-dbb052165822",
+            "version": [
+                1,
+                0,
+                3
+            ]
+        },
+        {
+            "module_name": "@minecraft/server",
+            "version": "2.9.0"
+        },
+        {
+            "module_name": "@minecraft/server-ui",
+            "version": "2.1.0"
+        }
+    ]
+}

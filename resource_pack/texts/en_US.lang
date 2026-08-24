@@ -1,0 +1,20 @@
+## Bedwars Add-On Localization
+pack.name=Bedwars Resource Pack
+pack.description=Bedwars Core automated mini-game add-on resource pack.
+
+item.bw:bridge_wand.name=Bridge Wand
+item.bw:wind_pearl.name=Wind Pearl
+item.bw:pocket_wall.name=Pocket Wall
+item.bw:frost_trap.name=Frost Trap
+item.bw:guardian_feather.name=Guardian Feather
+item.bw:fireball.name=Bedwars Fireball
+item.bw:popup_tower.name=Pop-up Tower
+item.bw:setup_wand.name=Bedwars Setup Wand
+item.bw:hub_device.name=Bedwars Hub Device
+
+entity.bw:shopkeeper.name=Item Shopkeeper
+entity.bw:upgrades_npc.name=Team Upgrades NPC
+entity.bw:floating_text.name=Floating Text
+
+action.interact.shop=Open Shop
+action.interact.upgrades=Open Upgrades

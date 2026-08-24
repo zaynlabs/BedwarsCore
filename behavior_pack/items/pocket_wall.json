@@ -1,0 +1,26 @@
+{
+  "format_version": "1.26.30",
+  "minecraft:item": {
+    "description": {
+      "identifier": "bw:pocket_wall",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "item.bw:pocket_wall.name"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "bw_pocket_wall"
+        }
+      },
+      "minecraft:max_stack_size": 16,
+      "minecraft:cooldown": {
+        "category": "pocket_wall",
+        "duration": 1.0
+      }
+    }
+  }
+}

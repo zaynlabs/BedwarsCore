@@ -1,0 +1,33 @@
+{
+  "resource_pack_name": "bedwars",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "bw_bridge_wand": {
+      "textures": "textures/items/blaze_rod"
+    },
+    "bw_wind_pearl": {
+      "textures": "textures/items/ender_pearl"
+    },
+    "bw_pocket_wall": {
+      "textures": "textures/items/oak_hanging_sign"
+    },
+    "bw_frost_trap": {
+      "textures": "textures/items/prismarine_shard"
+    },
+    "bw_guardian_feather": {
+      "textures": "textures/items/feather"
+    },
+    "bw_fireball": {
+      "textures": "textures/items/fireball"
+    },
+    "bw_popup_tower": {
+      "textures": "textures/items/chest"
+    },
+    "bw_setup_wand": {
+      "textures": "textures/items/trial_key"
+    },
+    "bw_hub_device": {
+      "textures": "textures/items/iphone_front"
+    }
+  }
+}

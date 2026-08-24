@@ -1,0 +1,28 @@
+{
+  "format_version": "1.26.30",
+  "minecraft:item": {
+    "description": {
+      "identifier": "bw:bridge_wand",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "item.bw:bridge_wand.name"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "bw_bridge_wand"
+        }
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:glint": true,
+      "minecraft:cooldown": {
+        "category": "bridge_wand",
+        "duration": 1.5
+      }
+    }
+  }
+}

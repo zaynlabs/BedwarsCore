@@ -1,0 +1,20 @@
+## Bedwars Add-On Deutsche Übersetzung
+pack.name=Bedwars Ressourcenpaket
+pack.description=Automatisches Bedwars Mini-Spiel Add-on Ressourcenpaket.
+
+item.bw:bridge_wand.name=Brücken-Zauberstab
+item.bw:wind_pearl.name=Wind-Perle
+item.bw:pocket_wall.name=Taschen-Wand
+item.bw:frost_trap.name=Frost-Falle
+item.bw:guardian_feather.name=Wächter-Feder
+item.bw:fireball.name=Bedwars Feuerball
+item.bw:popup_tower.name=Pop-up Turm
+item.bw:setup_wand.name=Bedwars Einrichtungsstab
+item.bw:hub_device.name=Bedwars Hub-Gerät
+
+entity.bw:shopkeeper.name=Gegenstände-Händler
+entity.bw:upgrades_npc.name=Team-Verbesserungen Händler
+entity.bw:floating_text.name=Schwebender Text
+
+action.interact.shop=Shop öffnen
+action.interact.upgrades=Verbesserungen öffnen

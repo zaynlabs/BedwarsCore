@@ -1,0 +1,23 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "bw:floating_text",
+      "materials": {
+        "default": "armor_stand"
+      },
+      "textures": {
+        "default": "textures/entity/armor_stand"
+      },
+      "geometry": {
+        "default": "geometry.armor_stand"
+      },
+      "scripts": {
+        "scale": "0.001"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

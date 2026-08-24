@@ -1,0 +1,21 @@
+{
+  "name": "bedwars-core",
+  "version": "1.0.0",
+  "description": "Automated Bedwars mini-game Add-on for Minecraft Bedrock 1.26.40+",
+  "main": "behavior_pack/scripts/main.js",
+  "scripts": {
+    "validate:js": "node -e \"const fs = require('fs'), { execSync } = require('child_process'); const files = fs.readdirSync('behavior_pack/scripts').filter(f => f.endsWith('.js')).map(f => 'behavior_pack/scripts/' + f); for (const f of files) execSync('node --check ' + f); console.log('All JS files are valid! Total: ' + files.length);\"",
+    "validate:json": "node -e \"const fs = require('fs'), path = require('path'); function check(dir) { for (const f of fs.readdirSync(dir)) { const full = path.join(dir, f); if (fs.statSync(full).isDirectory()) check(full); else if (full.endsWith('.json')) JSON.parse(fs.readFileSync(full, 'utf8')); } } check('behavior_pack'); check('resource_pack'); console.log('All JSON files are valid!');\"",
+    "validate": "npm run validate:js && npm run validate:json"
+  },
+  "keywords": [
+    "minecraft",
+    "bedrock",
+    "bedwars",
+    "addon",
+    "script-api",
+    "minecraft-bedrock"
+  ],
+  "author": "",
+  "license": "MIT"
+}
