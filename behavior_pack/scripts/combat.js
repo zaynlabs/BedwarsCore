@@ -110,6 +110,11 @@ export function initArena() {
             return;
         }
 
+        const block = event.block;
+        const blockPos = block.location;
+        const dimId = block.dimension.id;
+        const playerTeam = getPlayerTeam(player);
+
         const isBed = block.typeId.includes("bed");
         const targetTeamId = findTeamByBedLocation(blockPos, dimId);
 

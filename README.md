@@ -6,13 +6,14 @@
 ### Protect your bed. Break theirs. Try not to slip into the void.
 
 [![Minecraft Bedrock](https://img.shields.io/badge/Minecraft%20Bedrock-1.26.40+-2ea44f?style=for-the-badge&logo=minecraft&logoColor=white)](https://www.minecraft.net/)
+[![CurseForge](https://img.shields.io/badge/CurseForge-Bedwars%20Core-f16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft-bedrock/addons/bedwarscore)
 [![Works on Bedrock](https://img.shields.io/badge/Command%20Blocks-0%20(Thank%20God)-blue?style=for-the-badge)](https://www.minecraft.net/)
 [![Languages](https://img.shields.io/badge/Languages-English%20%7C%20German-informational?style=for-the-badge&logo=googletranslate&logoColor=white)](#-languages)
 
 <p align="center">
   <b>Tired of spending 6 hours wiring redstone command blocks only for your friend to break one?</b><br>
   Bedwars Core brings the classic Bedwars experience to Minecraft Bedrock with <i>zero</i> setup headaches.<br>
-  Just drop in, run the 5-minute auto-scanner, and start ruining your friendships in style! 💥
+  Just drop in, run the 5-minute auto-scanner, and start ruining your friendships! 💥
 </p>
 
 ```

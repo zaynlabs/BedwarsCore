@@ -1,8 +1,8 @@
 import { world, system, GameMode, ItemStack } from "@minecraft/server";
-import { CONFIG, getMapConfig, savePlayerSession, getPlayerSession, clearPlayerSession, commitPlayerLifetimeStats, recordMatchStat, resetMatchStats } from "./storage.js";
+import { CONFIG, getMapConfig, savePlayerSession, getPlayerSession, clearPlayerSession, commitPlayerLifetimeStats, recordMatchStat, resetMatchStats, getPlayerLifetimeStats, getMatchStats } from "./storage.js";
 import { startGenerators, stopGenerators } from "./generators.js";
 import { initBeds, rollbackArena, cleanupArena, resetTracking, isTeamBedIntact, handlePlayerRespawn } from "./combat.js";
-import { t } from "./i18n.js";
+import { t, openLanguageMenu } from "./i18n.js";
 
 import { ActionFormData } from "@minecraft/server-ui";
 
@@ -76,7 +76,7 @@ export function openLobbyHubMenu(player) {
         .title(t("hub_title"))
         .body(`${t("hub_body")}\n\n§7• Current Team: ${teamLabel}\n§7• State: §e${currentGameState}`)
         .button(t("hub_btn_teams"), "textures/items/bed_red")
-        .button(t("hub_btn_stats"), "textures/items/iphone_front")
+        .button(t("hub_btn_stats"), "textures/items/nether_star")
         .button(t("hub_btn_lang"), "textures/items/book_writable")
         .button(t("hub_btn_close"))
         .show(player)
