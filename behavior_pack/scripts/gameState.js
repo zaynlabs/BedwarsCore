@@ -171,7 +171,7 @@ export function openTeamChooserMenu(player, fromHub = false) {
         const isCurrent = currentTeam === tKey;
         const iconPath = tKey === "red" ? "textures/blocks/wool_colored_red" :
             tKey === "blue" ? "textures/blocks/wool_colored_blue" :
-            tKey === "green" ? "textures/blocks/wool_colored_lime" : "textures/blocks/wool_colored_yellow";
+                tKey === "green" ? "textures/blocks/wool_colored_lime" : "textures/blocks/wool_colored_yellow";
 
         form.button(`${tInfo.colorCode}§lTeam ${tInfo.name} §r§8[${count}] ${isCurrent ? "§a(Selected)" : ""}`, iconPath);
     });
@@ -227,7 +227,7 @@ export function giveLobbyItems(player) {
             const star = new ItemStack(CONFIG.LOBBY_HUB_ID, 1);
             try {
                 star.nameTag = "§6§l✦ Bedwars Lobby Hub ✦§r\n§7Right-click to configure match";
-            } catch (e) {}
+            } catch (e) { }
 
             const slot0 = inv.getItem(0);
             if (!slot0) {
@@ -236,7 +236,7 @@ export function giveLobbyItems(player) {
                 inv.addItem(star);
             }
         }
-    } catch (e) {}
+    } catch (e) { }
 }
 
 export function giveLobbyItemsToAll() {
@@ -307,7 +307,7 @@ export function teleportPlayersToBases() {
             player.runCommand("effect @s clear");
             player.runCommand("effect @s instant_health 1 255 true");
             player.runCommand("effect @s saturation 1 255 true");
-        } catch (e) {}
+        } catch (e) { }
     }
 }
 
@@ -413,11 +413,9 @@ export function updateBedwarsScoreboard() {
             objective.setScore(`§fKills: §a${pStats.kills || 0}`, scoreLine--);
             objective.setScore(`§fFinals: §a${pStats.finalKills || 0}`, scoreLine--);
             objective.setScore(`§fBeds: §a${pStats.bedsBroken || 0}`, scoreLine--);
-            objective.setScore("§7---------------- ", scoreLine--);
-            objective.setScore("§ewww.bedwars.mc", scoreLine--);
             break;
         }
-    } catch (e) {}
+    } catch (e) { }
 }
 
 export function clearBedwarsScoreboard() {
@@ -429,7 +427,7 @@ export function clearBedwarsScoreboard() {
         world.scoreboard.clearObjectiveAtDisplaySlot("Sidebar");
         const obj = world.scoreboard.getObjective("bw_sidebar");
         if (obj) world.scoreboard.removeObjective(obj);
-    } catch (e) {}
+    } catch (e) { }
 }
 
 export function stopMatch(reason = null) {
@@ -493,7 +491,7 @@ export function openEndGameRecapModal(player, winningTeamId) {
         .body(bodyText)
         .button("§a§lReturn to Lobby / Zurück zur Lobby")
         .show(player)
-        .then(() => {});
+        .then(() => { });
 }
 
 export function endMatchWithWinner(winningTeamId) {
@@ -516,7 +514,7 @@ export function endMatchWithWinner(winningTeamId) {
         try {
             player.runCommand("effect @s weakness 10 255 true");
             player.runCommand("effect @s slowness 10 255 true");
-        } catch (e) {}
+        } catch (e) { }
 
         player.onScreenDisplay.setTitle(t("victory_title", tConfig.colorCode, tConfig.name.toUpperCase()), {
             subtitle: t("victory_subtitle"), fadeInDuration: 10, stayDuration: 100, fadeOutDuration: 20
@@ -566,7 +564,7 @@ world.afterEvents.playerSpawn.subscribe((event) => {
             session.items.forEach(({ slot, typeId, amount }) => {
                 try {
                     inv.setItem(slot, new ItemStack(typeId, amount));
-                } catch (e) {}
+                } catch (e) { }
             });
         }
 
