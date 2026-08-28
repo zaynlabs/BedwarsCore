@@ -307,23 +307,11 @@ Execute these commands via Bedrock's script event system (`/scriptevent bw:<comm
 | `/scriptevent bw:import_map <json>` | Host / Admin | Ingests and saves an arena JSON schema directly to world dynamic properties. |
 
 ---
+## 📦 Installation
 
-## 📦 Installation & Quickstart
-
-### 🚀 1. Automatic Installation (Windows)
-Run the included installer script to automatically copy the packs to your Minecraft Bedrock development folders:
-
-```bash
-python deploy.py
-```
-
-### 📂 2. Manual Installation
-1. Copy the `behavior_pack/` folder to:
-   - `%localappdata%\Packages\Microsoft.MinecraftUWP_8wekyb3d8bbwe\LocalState\games\com.mojang\development_behavior_packs\Bedwars_BP`
-2. Copy the `resource_pack/` folder to:
-   - `%localappdata%\Packages\Microsoft.MinecraftUWP_8wekyb3d8bbwe\LocalState\games\com.mojang\development_resource_packs\Bedwars_RP`
-3. Launch Minecraft Bedrock, open your world settings, and activate both **Bedwars Behavior Pack** and **Bedwars Resource Pack**.
-4. In **World Settings ➔ Experiments**, ensure **Beta APIs** is enabled.
+1. Launch Minecraft Bedrock.
+2. Open your world settings.
+3. Activate both **Bedwars Behavior Pack** and **Bedwars Resource Pack**.
 
 ---
 
@@ -343,7 +331,6 @@ Switch your active language anytime with `/scriptevent bw:lang en`, `/scripteven
 ```
 Bedwars/
 ├── package.json                   # Project scripts (npm run validate, npm run minify)
-├── deploy.py                      # 1-click automated Minecraft Bedrock installer
 ├── README.md                      # Presentation guide (this file)
 ├── AGENTS.md                      # Developer & AI agent architectural guidelines
 ├── behavior_pack/
