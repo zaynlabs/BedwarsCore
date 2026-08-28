@@ -1,10 +1,12 @@
 import { world, system, ItemStack } from "@minecraft/server";
-import { CONFIG, getPlayerLifetimeStats, getMatchStats, exportMapConfig, importMapConfig } from "./storage.js";
+import { CONFIG, getPlayerLifetimeStats, getMatchStats, exportMapConfig, importMapConfig, getMapConfig } from "./storage.js";
 import { initSetupWand, openMainMenu } from "./setupWand.js";
 import { startMatchCountdown, stopMatch, openTeamChooserMenu, openLobbyHubMenu, openStatsProfileMenu, giveLobbyItems, giveLobbyItemsToAll, getGameState, GAME_STATES } from "./gameState.js";
 import { openShopMenu, initUpgrades, openUpgradesMenu, resetUpgrades } from "./shop.js";
 import { initCustomItems, clearAllTraps } from "./customItems.js";
 import { initArena, rollbackArena, cleanupArena } from "./combat.js";
+import { openSpawnerUpgradeMenu } from "./generators.js";
+import { runDiagnostics, runSelfTestSuite, buildDevArena } from "./diagnostics.js";
 import { t, setLanguage, openLanguageMenu } from "./i18n.js";
 
 /**
@@ -43,15 +45,35 @@ world.afterEvents.itemUse.subscribe((event) => {
     }
 });
 
-// Give Lobby Hub Star on player join / spawn if in Lobby
+// Give Lobby Hub Star and display friendly welcome on player join / spawn
 world.afterEvents.playerSpawn.subscribe((event) => {
-    const { player } = event;
-    if (player && (getGameState() === GAME_STATES.LOBBY || getGameState() === GAME_STATES.COUNTDOWN)) {
-        system.run(() => giveLobbyItems(player));
+    const { player, initialSpawn } = event;
+    if (!player) return;
+
+    if (getGameState() === GAME_STATES.LOBBY || getGameState() === GAME_STATES.COUNTDOWN) {
+        system.run(() => {
+            giveLobbyItems(player);
+
+            if (initialSpawn) {
+                // Friendly title & sound
+                try {
+                    player.onScreenDisplay.setTitle(t("welcome_title"), {
+                        subtitle: t("welcome_subtitle", player.name),
+                        fadeInDuration: 10,
+                        stayDuration: 60,
+                        fadeOutDuration: 20
+                    });
+                    player.playSound("random.orb");
+                } catch (e) {}
+
+                // Plain, warm chat welcome
+                player.sendMessage(t("welcome_chat", player.name));
+            }
+        });
     }
 });
 
-// NPC Interactions (Shopkeeper & Upgrades)
+// NPC & Spawner Entity Interactions (Shopkeeper, Upgrades & Floating Text)
 world.afterEvents.playerInteractWithEntity.subscribe((event) => {
     const { player, target } = event;
     if (!player || !target) return;
@@ -60,6 +82,59 @@ world.afterEvents.playerInteractWithEntity.subscribe((event) => {
         system.run(() => openShopMenu(player));
     } else if (target.typeId === CONFIG.UPGRADES_NPC_ID) {
         system.run(() => openUpgradesMenu(player));
+    } else if (target.typeId === CONFIG.FLOATING_TEXT_ID && target.hasTag("bw_spawner_text")) {
+        const config = getMapConfig ? getMapConfig() : {};
+        const pPos = target.location;
+        // Check if close to a public spawner
+        for (const gen of config.generators || []) {
+            if (Math.hypot(gen.x - pPos.x, gen.z - pPos.z) < 3.0) {
+                system.run(() => openSpawnerUpgradeMenu(player, gen.type));
+                return;
+            }
+        }
+    }
+});
+
+// Spawner Block Interactions (Right-click Diamond Block, Emerald Block, or Team Forge)
+world.afterEvents.playerInteractWithBlock.subscribe((event) => {
+    const { player, block, itemStack } = event;
+    if (!player || !block) return;
+    if (getGameState() !== GAME_STATES.PLAYING) return;
+    // Don't trigger if holding the admin setup wand
+    if (itemStack && itemStack.typeId === CONFIG.SETUP_WAND_ID) return;
+
+    const bType = block.typeId;
+    const bPos = block.location;
+    const config = getMapConfig ? getMapConfig() : {};
+
+    // 1. Direct block type match
+    if (bType === "minecraft:diamond_block") {
+        system.run(() => openSpawnerUpgradeMenu(player, CONFIG.GENERATOR_TYPES.DIAMOND));
+        return;
+    } else if (bType === "minecraft:emerald_block") {
+        system.run(() => openSpawnerUpgradeMenu(player, CONFIG.GENERATOR_TYPES.EMERALD));
+        return;
+    }
+
+    // 2. Proximity to Public Spawners (within 3.0 blocks of spawner anchor)
+    for (const gen of config.generators || []) {
+        const distSq = (gen.x - bPos.x) ** 2 + (gen.y - bPos.y) ** 2 + (gen.z - bPos.z) ** 2;
+        if (distSq <= 9.0) {
+            system.run(() => openSpawnerUpgradeMenu(player, gen.type));
+            return;
+        }
+    }
+
+    // 3. Proximity to Team Island Forge (Iron Block / Gold Block / Island pad)
+    for (const [tKey, tData] of Object.entries(config.teams || {})) {
+        if (tData?.generator) {
+            const g = tData.generator;
+            const distSq = (g.x - bPos.x) ** 2 + (g.y - bPos.y) ** 2 + (g.z - bPos.z) ** 2;
+            if (distSq <= 9.0) {
+                system.run(() => openSpawnerUpgradeMenu(player, CONFIG.GENERATOR_TYPES.TEAM, tKey));
+                return;
+            }
+        }
     }
 });
 
@@ -143,10 +218,11 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
         case "givewand":
             if (sourcePlayer?.typeId === "minecraft:player") {
                 const inv = sourcePlayer.getComponent("minecraft:inventory")?.container;
-                if (inv) inv.addItem(new ItemStack(CONFIG.SETUP_WAND_ID, 1));
-                else sourcePlayer.runCommand(`give @s ${CONFIG.SETUP_WAND_ID} 1`);
-                sourcePlayer.sendMessage("§a[Bedwars] You received the Bedwars Setup Wand.");
-                sourcePlayer.playSound("random.pop");
+                if (inv) {
+                    inv.addItem(new ItemStack(CONFIG.SETUP_WAND_ID, 1));
+                    sourcePlayer.sendMessage("§a[Bedwars] You received the Bedwars Setup Wand.");
+                    sourcePlayer.playSound("random.pop");
+                }
             }
             break;
 
@@ -205,5 +281,22 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
             }
             break;
         }
+
+        case "diag":
+        case "diagnostics":
+            runDiagnostics(sourcePlayer?.typeId === "minecraft:player" ? sourcePlayer : null);
+            break;
+
+        case "test":
+        case "selftest":
+            runSelfTestSuite(sourcePlayer?.typeId === "minecraft:player" ? sourcePlayer : null);
+            break;
+
+        case "dev_arena":
+        case "devarena":
+            if (sourcePlayer?.typeId === "minecraft:player") {
+                buildDevArena(sourcePlayer);
+            }
+            break;
     }
 });

@@ -22,6 +22,15 @@ deploy.bat
 deploy.py
 package.py
 
+# Local data
+map.json
+map2.json
+
+# Documentation & Notes
+CHANGELOG.md
+AGENTS.md
+TODO.md
+
 # Node.js
 node_modules/
 npm-debug.log*

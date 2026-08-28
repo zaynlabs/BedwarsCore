@@ -6,7 +6,8 @@
   "scripts": {
     "validate:js": "node -e \"const fs = require('fs'), { execSync } = require('child_process'); const files = fs.readdirSync('behavior_pack/scripts').filter(f => f.endsWith('.js')).map(f => 'behavior_pack/scripts/' + f); for (const f of files) execSync('node --check ' + f); console.log('All JS files are valid! Total: ' + files.length);\"",
     "validate:json": "node -e \"const fs = require('fs'), path = require('path'); function check(dir) { for (const f of fs.readdirSync(dir)) { const full = path.join(dir, f); if (fs.statSync(full).isDirectory()) check(full); else if (full.endsWith('.json')) JSON.parse(fs.readFileSync(full, 'utf8')); } } check('behavior_pack'); check('resource_pack'); console.log('All JSON files are valid!');\"",
-    "validate": "npm run validate:js && npm run validate:json"
+    "validate": "npm run validate:js && npm run validate:json",
+    "minify": "node -e \"const fs = require('fs'), { execSync } = require('child_process'), path = require('path'); const dir = 'behavior_pack/scripts'; for (const f of fs.readdirSync(dir)) if (f.endsWith('.js')) { const p = path.join(dir, f); execSync(`npx terser ${p} --module --compress --mangle -o ${p}`); console.log('Minified: ' + f); }\""
   },
   "keywords": [
     "minecraft",
@@ -17,5 +18,8 @@
     "minecraft-bedrock"
   ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "terser": "^5.50.0"
+  }
 }

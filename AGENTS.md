@@ -41,16 +41,18 @@ Bedwars/
 │   │   ├── guardian_feather.json  # bw:guardian_feather (void-fall rescue)
 │   │   ├── hub_device.json        # bw:hub_device (lobby hub device & spectator compass)
 │   │   └── setup_wand.json        # bw:setup_wand (admin configuration tool)
-│   └── scripts/                   # Consolidated ES module JavaScript game engine (9 modules)
+│   └── scripts/                   # Consolidated ES module JavaScript game engine (11 modules)
 │       ├── main.js                # Entry point, event listeners, /scriptevent handler
+│       ├── utils.js               # Shared vector math, declarative UI menu builder, full player reset
 │       ├── i18n.js                # Internationalization engine (English & German)
 │       ├── storage.js             # Configuration constants (CONFIG), stats schema & persistence
-│       ├── gameState.js           # State machine, Team Chooser, Scoreboard & Recap UI
-│       ├── combat.js              # Combat attribution, siphoning, bed destruction & rollback
+│       ├── gameState.js           # State machine, in-memory team cache, Team Chooser, Scoreboard & Recap UI
+│       ├── combat.js              # Combat attribution, siphoning, bed destruction & time-sliced rollback
 │       ├── shop.js                # Item shop, team upgrades, tier properties & slot routing
 │       ├── generators.js          # Item generators, smart splitting & floating text ticker
 │       ├── customItems.js         # Magic items (Wand, Pearl, Wall, Tower, Fireball, Trap, Feather, Compass)
-│       └── setupWand.js           # Admin UI, Auto-Scan Island scanner & beacons
+│       ├── setupWand.js           # Admin UI, Auto-Scan Island scanner & beacons
+│       └── diagnostics.js         # Health checks, self-tests & 1-click dev sky arena generator
 └── resource_pack/
     ├── manifest.json              # RP manifest linked to BP
     ├── pack_icon.png              # Resource pack icon (128x128 pixel art)
@@ -73,7 +75,7 @@ Bedwars/
 ### 1. State Management & Lifecycle
 - Match states follow the `GAME_STATES` enum in [`gameState.js`](file:///c:/Users/xaloa/Desktop/code/mc/bedrock/Bedwars/behavior_pack/scripts/gameState.js):
   - `LOBBY` -> `COUNTDOWN` (10s) -> `PLAYING` -> `ENDING` (8s celebration + recap modal) -> `LOBBY`.
-- Team assignment tags players with `team:red`, `team:blue`, `team:green`, `team:yellow`. Use helper functions `getPlayerTeam(player)` and `assignTeams()`.
+- Team assignment tags players with `team:red`, `team:blue`, `team:green`, `team:yellow`. Team lookups are accelerated via an in-memory `playerTeamCache` map in `gameState.js`.
 - Lobby wool / compass item clicks open the interactive `openTeamChooserMenu()` UI.
 
 ### 2. World Storage & Dynamic Properties
@@ -82,36 +84,42 @@ Bedwars/
   - Map configuration: `CONFIG.PROP_KEY_MAP` (`"bw:map_config"`).
   - Selected language: `"bw:language"` (`"en"` or `"de"`).
   - Lifetime player statistics: `CONFIG.PROP_KEY_STATS` (`"bw:stats"`).
+  - Placed blocks delta chunks: `"bw:pb_<chunkIndex>"` & `"bw:pb_count"`.
   - Individual scanned islands: `"bw_island_<teamId>"`.
   - Player equipment tiers: `"bw:sword_tier"`, `"bw:armor_tier"`, `"bw:pickaxe_tier"`, `"bw:axe_tier"`.
 
-### 3. Combat, Attribution & Arena Rollback
+### 3. Combat, Map Safety & Resetting
 - In [`combat.js`](file:///c:/Users/xaloa/Desktop/code/mc/bedrock/Bedwars/behavior_pack/scripts/combat.js):
-  - **Damage Tracking:** `entityHurt` records the attacker within a 10-second attribution window to assign void deaths and eliminations accurately.
-  - **Resource Siphoning:** Killing an enemy transfers all their carried currency directly to the killer.
-  - **Tier Downgrades:** On respawn, tool and armor tiers decrease by 1 level and are auto-equipped.
-  - **Map Protection:** `beforeEvents.playerBreakBlock` validates blocks against `isPlacedBlock()`.
-  - **Arena Rollback:** `rollbackArena()` resets all tracked player blocks back to `"minecraft:air"`.
+  - **Hit Tracking:** Remembers who hit a player for 10 seconds to give proper kill credit when someone falls into the void.
+  - **Item Looting:** Killing an enemy gives you all the iron, gold, diamonds, and emeralds they were carrying.
+  - **Tier Downgrades:** On respawn, tool and armor levels drop by 1 and are given right away.
+  - **Workstation Lock:** Blocks players from opening crafting tables, furnaces, anvils, and brewing stands during a match.
+  - **Map Protection:** Players can only break blocks placed during the active game.
+  - **Smooth Map Rollback:** `rollbackArena()` deletes placed blocks in small groups (64 per tick) so the server never freezes, while instantly bringing back broken beds.
 
-### 4. Spectator Mechanics
+### 4. Spectator & Reconnect
 - In [`combat.js`](file:///c:/Users/xaloa/Desktop/code/mc/bedrock/Bedwars/behavior_pack/scripts/combat.js) & [`customItems.js`](file:///c:/Users/xaloa/Desktop/code/mc/bedrock/Bedwars/behavior_pack/scripts/customItems.js):
-  - Eliminated players (`isPlayerEliminated()`) have block placing, block breaking, and container/entity interactions cancelled.
-  - Spectators receive a navigation compass in Slot 0 that opens an `ActionFormData` list of living players to click and teleport to.
+  - Eliminated players cannot place blocks, break blocks, or open containers.
+  - Spectators get a compass in Slot 0 to click and teleport to living players.
+  - Players who leave and come back while their bed is already gone safely rejoin as spectators.
 
-### 5. Economy & Generator Engine
+### 5. Shop & Spawners
 - In [`shop.js`](file:///c:/Users/xaloa/Desktop/code/mc/bedrock/Bedwars/behavior_pack/scripts/shop.js) & [`generators.js`](file:///c:/Users/xaloa/Desktop/code/mc/bedrock/Bedwars/behavior_pack/scripts/generators.js):
-  - **Smart Generator Splitting:** If $\ge 2$ teammates stand on an island generator pad, items are split and added directly to each teammate's inventory.
-  - **Stay-in-Shop Mode:** Consumable categories reopen automatically on purchase via `system.run()` callbacks.
-  - **Hotbar Slot Auto-Routing:** Weapons route to Slot 1 (`0`), blocks to Slot 2 (`1`), tools to Slot 3 (`2`), and food to Slot 8 (`7`).
+  - **Team Sharing:** If 2 or more teammates stand on a team generator, both get free copies of the dropped iron and gold.
+  - **Clear Price Tags:** Shop and upgrade menus show green tags (`§a§l✔ [READY]`) when you have enough items, and red (`§c§l✘ [LOCKED]`) when you do not.
+  - **Stay in Menu:** Buying items like wool keeps the shop open so you can quickly buy more.
+  - **Hotbar Auto-Sort:** Swords go to Slot 1, blocks to Slot 2, tools to Slot 3, and food to Slot 8.
 
-### 6. Script API Conventions & Gotchas (`@minecraft/server` v2.9.0)
-- **Entity validity is a boolean property:** `entity.isValid` is a **boolean** (NOT a method). Do NOT write `entity.isValid()`.
-- **Unloaded chunk handling:** `dimension.spawnItem(...)` or block queries on distant empty islands throw `LocationInUnloadedChunkError`. Always catch and suppress this error gracefully during generator loops.
-- **Block clicks:** Use `world.afterEvents.playerInteractWithBlock`.
-- **Air item clicks:** Use `world.afterEvents.itemUse`.
-- **NPC interactions:** Use `world.afterEvents.playerInteractWithEntity`.
-- **Startup:** Wrap top-level startup in `system.run()`.
-- **UI Forms:** All `@minecraft/server-ui` forms must be scheduled via `system.run()` if triggered from event handlers to prevent concurrency locks.
+### 6. Code Rules & Good Practices (`@minecraft/server` v2.9.0)
+- **Shared Helpers (`utils.js`):** Use distance helpers (`distSq`, `dist`), simple menu openers (`showActionMenu`), and full player resets (`clearPlayerFull`).
+- **Use Direct Script Methods:** Avoid `player.runCommand()`. Use `player.addEffect()`, `player.clearEffects()`, `player.camera.clear()`, `player.addExperience()`, and inventory helpers.
+- **Do Not Run World Calls at Startup:** Never call `world.getDynamicProperty()` at the top level of a file. Wrap world calls inside `system.run(() => { ... })`.
+- **Entity validity is a property:** `entity.isValid` is a boolean (true/false), NOT a function. Do not write `entity.isValid()`.
+- **Handle Distant Chunks:** Spawning items far away can cause an error if the chunk is not loaded. Always wrap spawner drops in try/catch.
+- **Block Clicks:** Use `world.afterEvents.playerInteractWithBlock`.
+- **Air Clicks:** Use `world.afterEvents.itemUse`.
+- **NPC Clicks:** Use `world.afterEvents.playerInteractWithEntity`.
+- **Show UI Menus:** Always open UI forms inside `system.run()` if called from an event.
 
 ---
 
@@ -122,18 +130,22 @@ Commands are executed via Bedrock's script event system (`/scriptevent bw:<comma
 | Command | Handler File | Action |
 |---|---|---|
 | `/scriptevent bw:help` | `main.js` | Displays all available script commands in chat. |
+| `/scriptevent bw:hub` | `gameState.js` | Opens the Lobby Hub Star menu. |
 | `/scriptevent bw:team` | `gameState.js` | Opens the Lobby Team Chooser UI. |
 | `/scriptevent bw:stats` | `main.js` | Shows lifetime and current match statistics in chat. |
+| `/scriptevent bw:diag` | `diagnostics.js` | Runs arena health diagnostics and logs active status. |
+| `/scriptevent bw:test` | `diagnostics.js` | Executes the 5-point automated Bedwars self-test suite. |
+| `/scriptevent bw:dev_arena` | `diagnostics.js` | Spawns a 1-click procedural 4-team sky arena with beds, gens & lobby. |
 | `/scriptevent bw:export_map` | `main.js` / `storage.js` | Exports full arena JSON schema to chat & Script Watchdog console. |
 | `/scriptevent bw:import_map <json>` | `main.js` / `storage.js` | Ingests and saves arena JSON schema directly to world dynamic properties. |
 | `/scriptevent bw:lang [de\|en]` | `i18n.js` | Sets active language to German (`de`), English (`en`), or opens the language selection menu. |
 | `/scriptevent bw:setup` | `setupWand.js` | Opens the Admin Setup Menu on screen. |
 | `/scriptevent bw:givewand` | `main.js` | Gives the `bw:setup_wand` item to the player. |
-| `/scriptevent bw:start` | `gameState.js` | Launches the 10-second countdown and begins the match. |
+| `/scriptevent bw:start` | `gameState.js` | Launches the countdown and begins the match. |
 | `/scriptevent bw:stop` | `gameState.js` | Stops the match, restores the arena, and teleports everyone to the lobby. |
 | `/scriptevent bw:shop` | `shop.js` | Directly opens the Item Shop UI. |
 | `/scriptevent bw:upgrades` | `shop.js` | Directly opens the Team Upgrades UI. |
-| `/scriptevent bw:rollback` | `combat.js` | Restores all broken/placed blocks to original state. |
+| `/scriptevent bw:rollback` | `combat.js` | Restores all broken/placed blocks to original state and restores team beds. |
 | `/scriptevent bw:cleanup` | `combat.js` | Clears dropped item entities and resets player inventories. |
 
 ---

@@ -16,6 +16,11 @@ const TRANSLATIONS = {
         lang_select_title: "§lLanguage / Sprache",
         lang_select_body: "Choose your preferred language / Wähle deine Sprache:",
 
+        // Welcome Messages
+        welcome_title: "§6§lBEDWARS",
+        welcome_subtitle: "§fWelcome, §e%s§f! Have fun playing.",
+        welcome_chat: "§6§l✦ BEDWARS ✦ §r§eWelcome to the game, §f%s§e! Use your Nether Star to pick a team or view stats.",
+
         // Game Lifecycle
         match_countdown_title: "§eStarting in...",
         match_start_title: "§a§lBEDWARS START!",
@@ -34,6 +39,8 @@ const TRANSLATIONS = {
         // Combat & Respawn
         break_map_block_warning: "§c§l[!] You can only break blocks placed by players!",
         bed_own_warning: "§c§l[!] You cannot destroy your own bed!",
+        chest_enemy_locked: "§c§l[Team Chest] §r§cThis chest belongs to %sTeam %s§c! Destroy their bed to unlock.",
+        workstation_locked: "§c[Bedwars] Workstations are disabled during matches!",
         bed_destroyed_title: "§c§lBED DESTROYED!",
         bed_destroyed_subtitle: "%sTeam %s's bed was broken!",
         bed_destroyed_chat: "§c§lBED DESTRUCTION > %sTeam %s's §7Bed was destroyed by %s%s§7!",
@@ -71,11 +78,21 @@ const TRANSLATIONS = {
         hub_body: "§7Welcome to Bedwars! Configure your match setup and review your profile below:",
         hub_btn_teams: "§e§lTeam Selection\n§7Pick team & view balance",
         hub_btn_stats: "§b§lLifetime Stats Profile\n§7Rank, streaks, K/D & stats",
+        hub_btn_cosmetics: "§d§l✨ Cosmetics & Dances\n§7Kill effects & victory celebrations",
         hub_btn_lang: "§d§lLanguage / Sprache\n§7Switch English / Deutsch",
         hub_btn_close: "§7Close",
         profile_title: "§b§l✦ YOUR BEDWARS PROFILE ✦",
         profile_btn_back: "§7« Back to Hub",
-        profile_btn_close: "§7Close"
+        profile_btn_close: "§7Close",
+
+        // Cosmetics
+        cosmetics_title: "§d§l✦ BEDWARS COSMETICS ✦",
+        cosmetics_body: "§7Customize your visual effects and victory celebrations:",
+        cosmetics_btn_kill: "§c§l⚔ Final Kill Effects\n§7Active: §e%s",
+        cosmetics_btn_victory: "§e§l🏆 Victory Dances\n§7Active: §e%s",
+        cosmetics_kill_title: "§c§lFinal Kill Effects",
+        cosmetics_victory_title: "§e§lVictory Dances",
+        cosmetics_equipped: "§a[Cosmetics] Equipped: §e%s§a!"
     },
 
     de: {
@@ -84,6 +101,11 @@ const TRANSLATIONS = {
         lang_changed: "§a[Bedwars] Sprache auf §eDeutsch §ageändert.",
         lang_select_title: "§lSprache auswählen",
         lang_select_body: "Wähle deine bevorzugte Sprache:",
+
+        // Welcome Messages
+        welcome_title: "§6§lBEDWARS",
+        welcome_subtitle: "§fWillkommen, §e%s§f! Viel Spaß beim Spielen.",
+        welcome_chat: "§6§l✦ BEDWARS ✦ §r§eWillkommen im Spiel, §f%s§e! Nutze deinen Netherstern, um ein Team zu wählen.",
 
         // Game Lifecycle
         match_countdown_title: "§eStartet in...",
@@ -103,6 +125,8 @@ const TRANSLATIONS = {
         // Combat & Respawn
         break_map_block_warning: "§c§l[!] Du kannst nur von Spielern platzierte Blöcke abbauen!",
         bed_own_warning: "§c§l[!] Du kannst dein eigenes Bett nicht abbauen!",
+        chest_enemy_locked: "§c§l[Team-Kiste] §r§cDiese Kiste gehört %sTeam %s§c! Zerstöre ihr Bett, um sie zu öffnen.",
+        workstation_locked: "§c[Bedwars] Werkbänke und Öfen sind während des Spiels deaktiviert!",
         bed_destroyed_title: "§c§lBETT ZERSTÖRT!",
         bed_destroyed_subtitle: "%sDas Bett von Team %s wurde zerstört!",
         bed_destroyed_chat: "§c§lBETT ZERSTÖRT > %sTeam %s §7wurde das Bett von %s%s §7abgebaut!",
@@ -140,11 +164,21 @@ const TRANSLATIONS = {
         hub_body: "§7Willkommen bei Bedwars! Wähle deine Voreinstellungen oder sieh dein Profil an:",
         hub_btn_teams: "§e§lTeam-Auswahl\n§7Team wählen & Übersicht",
         hub_btn_stats: "§b§lSpieler-Profil & Statistiken\n§7Rang, Serien, K/D & Statistiken",
+        hub_btn_cosmetics: "§d§l✨ Kosmetik & Tänze\n§7Killeffekte & Siegestänze",
         hub_btn_lang: "§d§lSprache / Language\n§7Deutsch / English wechseln",
         hub_btn_close: "§7Schließen",
         profile_title: "§b§l✦ DEIN BEDWARS PROFIL ✦",
         profile_btn_back: "§7« Zurück zum Hub",
-        profile_btn_close: "§7Schließen"
+        profile_btn_close: "§7Schließen",
+
+        // Cosmetics
+        cosmetics_title: "§d§l✦ BEDWARS KOSMETIK ✦",
+        cosmetics_body: "§7Passe deine visuellen Effekte und Siegesfeiern an:",
+        cosmetics_btn_kill: "§c§l⚔ Finale Killeffekte\n§7Aktiv: §e%s",
+        cosmetics_btn_victory: "§e§l🏆 Siegestänze\n§7Aktiv: §e%s",
+        cosmetics_kill_title: "§c§lFinale Killeffekte",
+        cosmetics_victory_title: "§e§lSiegestänze",
+        cosmetics_equipped: "§a[Kosmetik] Ausgerüstet: §e%s§a!"
     }
 };
 

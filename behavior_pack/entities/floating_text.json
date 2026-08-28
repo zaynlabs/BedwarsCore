@@ -17,8 +17,18 @@
         "value": 0.001
       },
       "minecraft:collision_box": {
-        "width": 0.1,
-        "height": 0.1
+        "width": 0.8,
+        "height": 1.2
+      },
+      "minecraft:interact": {
+        "interactions": [
+          {
+            "interact_text": "Upgrade Spawner",
+            "on_interact": {
+              "filters": {}
+            }
+          }
+        ]
       },
       "minecraft:damage_sensor": {
         "triggers": {

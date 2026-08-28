@@ -11,16 +11,12 @@
       "minecraft:display_name": {
         "value": "item.bw:wind_pearl.name"
       },
-      "minecraft:icon": {
-        "textures": {
-          "default": "bw_wind_pearl"
-        }
-      },
+      "minecraft:icon": "bw_wind_pearl",
       "minecraft:max_stack_size": 16,
       "minecraft:glint": true,
       "minecraft:cooldown": {
         "category": "wind_pearl",
-        "duration": 2.0
+        "duration": 2
       }
     }
   }

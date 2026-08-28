@@ -1,8 +1,10 @@
 import { world, system, GameMode, ItemStack } from "@minecraft/server";
-import { CONFIG, getMapConfig, recordMatchStat } from "./storage.js";
+import { CONFIG, getMapConfig, recordMatchStat, getPlayerKillEffect } from "./storage.js";
 import { getPlayerTeam, getGameState, GAME_STATES, endMatchWithWinner } from "./gameState.js";
 import { addItemWithSlotRouting, getPlayerTier, setPlayerTier, SWORD_TIERS, ARMOR_TIERS, TOOL_TIER_CONFIG, createEnchantedTool } from "./shop.js";
 import { t } from "./i18n.js";
+import { clearPlayerFull } from "./utils.js";
+import { extractTeamColorFromBed } from "./setupWand.js";
 
 /**
  * Bedwars Arena Engine: Combat, Beds, Rollback & Cleanup
@@ -44,16 +46,17 @@ export function resetTracking() {
     combatHistory.clear();
 }
 
-export function initBeds() {
+export function initBeds(restorePhysicalBeds = true) {
     teamBeds = {};
     eliminatedPlayers.clear();
     respawningPlayers.clear();
     combatHistory.clear();
     for (const key of Object.keys(CONFIG.TEAMS)) teamBeds[key] = true;
+    if (restorePhysicalBeds) restoreTeamBeds();
 }
 
 export function initArena() {
-    initBeds();
+    initBeds(false);
 
     // 1. Track Player Placed Blocks & Spectator Place Lock
     world.beforeEvents.playerPlaceBlock?.subscribe((event) => {
@@ -69,10 +72,56 @@ export function initArena() {
         trackBlockPlaced(b.location, b.dimension.id);
     });
 
-    // 2. Spectator Block & Entity Interaction Lock
+    // 2. Spectator Block & Entity Interaction Lock, Workstations & Team Chest Security
     world.beforeEvents.playerInteractWithBlock?.subscribe((event) => {
-        if (getGameState() === GAME_STATES.PLAYING && eliminatedPlayers.has(event.player.id)) {
+        if (getGameState() !== GAME_STATES.PLAYING) return;
+        const player = event.player;
+        if (eliminatedPlayers.has(player.id)) {
             event.cancel = true;
+            return;
+        }
+
+        const block = event.block;
+        const bType = block.typeId;
+
+        // Workstation Lock: crafting tables, furnaces, anvils, brewing stands
+        const workstations = [
+            "minecraft:crafting_table",
+            "minecraft:furnace",
+            "minecraft:blast_furnace",
+            "minecraft:smoker",
+            "minecraft:anvil",
+            "minecraft:chipped_anvil",
+            "minecraft:damaged_anvil",
+            "minecraft:brewing_stand",
+            "minecraft:enchanting_table"
+        ];
+        if (workstations.includes(bType)) {
+            event.cancel = true;
+            system.run(() => {
+                player.sendMessage(t("workstation_locked"));
+                player.playSound("note.bass");
+            });
+            return;
+        }
+
+        // Team Chest / Base Vault Protection
+        const isChest = bType === "minecraft:chest" || bType === "minecraft:trapped_chest" || bType === "minecraft:barrel";
+        if (isChest) {
+            const teamOwner = findTeamByIslandLocation(block.location, block.dimension.id);
+            const playerTeam = getPlayerTeam(player);
+            if (teamOwner && teamOwner !== playerTeam) {
+                // If defending team's bed is intact, block enemy access
+                if (isTeamBedIntact(teamOwner)) {
+                    event.cancel = true;
+                    const ownerInfo = CONFIG.TEAMS[teamOwner] || { name: teamOwner, colorCode: "§c" };
+                    system.run(() => {
+                        player.sendMessage(t("chest_enemy_locked", ownerInfo.colorCode, ownerInfo.name));
+                        player.playSound("note.bass");
+                    });
+                    return;
+                }
+            }
         }
     });
 
@@ -114,24 +163,32 @@ export function initArena() {
         const blockPos = block.location;
         const dimId = block.dimension.id;
         const playerTeam = getPlayerTeam(player);
-
-        const isBed = block.typeId.includes("bed");
-        const targetTeamId = findTeamByBedLocation(blockPos, dimId);
+        const isBed = (block.typeId || "").includes("bed");
 
         // Bed destruction checks
-        if (isBed || targetTeamId) {
-            if (targetTeamId && targetTeamId === playerTeam) {
-                event.cancel = true;
-                system.run(() => {
-                    player.sendMessage(t("bed_own_warning"));
-                    player.playSound("note.bass");
-                });
-                return;
+        if (isBed) {
+            const targetTeamId = findTeamByBedLocation(blockPos, dimId, block);
+            if (targetTeamId) {
+                // If own bed, prevent friendly griefing
+                if (targetTeamId === playerTeam) {
+                    event.cancel = true;
+                    system.run(() => {
+                        player.sendMessage(t("bed_own_warning"));
+                        player.playSound("note.bass");
+                    });
+                    return;
+                }
+                // If enemy bed is already destroyed, prevent breaking ghost block
+                if (!teamBeds[targetTeamId]) {
+                    event.cancel = true;
+                    return;
+                }
             }
-            if (targetTeamId && teamBeds[targetTeamId]) return;
+            // Allow breaking enemy bed
+            return;
         }
 
-        // Restrict breaking to player-placed blocks
+        // Restrict breaking other blocks to player-placed blocks
         const key = makeKey(dimId, blockPos.x, blockPos.y, blockPos.z);
         if (placedBlocks.has(key)) {
             placedBlocks.delete(key);
@@ -151,11 +208,16 @@ export function initArena() {
         const player = event.player;
         const blockPos = event.block.location;
         const playerTeam = getPlayerTeam(player);
-        const targetTeamId = findTeamByBedLocation(blockPos, event.dimension.id);
+        const brokenTypeId = event.brokenBlockPermutation?.type?.id || "";
+        const isBed = brokenTypeId.includes("bed");
 
-        if (targetTeamId && teamBeds[targetTeamId]) {
-            teamBeds[targetTeamId] = false;
-            handleBedDestroyed(targetTeamId, player, playerTeam);
+        const targetTeamId = findTeamByBedLocation(blockPos, event.dimension.id, isBed ? brokenTypeId : null);
+
+        if (isBed || targetTeamId) {
+            if (targetTeamId && targetTeamId !== playerTeam && teamBeds[targetTeamId]) {
+                teamBeds[targetTeamId] = false;
+                handleBedDestroyed(targetTeamId, player, playerTeam);
+            }
         }
     });
 
@@ -193,10 +255,15 @@ export function initArena() {
 
         if (killer) {
             recordMatchStat(killer.id, "kills", 1);
-            if (!teamBeds[teamId]) recordMatchStat(killer.id, "finalKills", 1);
+            if (!teamBeds[teamId]) {
+                recordMatchStat(killer.id, "finalKills", 1);
+                playKillEffect(killer, deadPlayer.location, deadPlayer.dimension);
+            } else {
+                playKillEffect(killer, deadPlayer.location, deadPlayer.dimension);
+            }
             try {
                 killer.playSound("random.orb");
-                killer.runCommand("experience add @s 50 points");
+                killer.addExperience(50);
             } catch (e) {}
         }
 
@@ -208,6 +275,38 @@ export function initArena() {
 
         combatHistory.delete(deadPlayer.id);
     });
+}
+
+export function playKillEffect(killer, location, dimension) {
+    if (!dimension || !location) return;
+    const effectId = killer ? getPlayerKillEffect(killer) : "lightning";
+    const loc = { x: location.x, y: location.y + 0.5, z: location.z };
+
+    try {
+        if (effectId === "lightning") {
+            dimension.spawnEntity("minecraft:lightning_bolt", loc);
+            return;
+        }
+
+        const map = {
+            fireworks: { p: "minecraft:sparkler_particle", count: 15, sound: "firework.blast", dy: 2 },
+            blood_explosion: { p: "minecraft:redstone_dust_particle", count: 25, sound: "random.explode", dy: 1.8 },
+            heart_pop: { p: "minecraft:heart_particle", count: 12, sound: "chime.amethyst_block", dy: 1.5 },
+            totem_pop: { p: "minecraft:totem_particle", count: 20, sound: "random.totem", dy: 2 }
+        };
+
+        const cfg = map[effectId] || map.fireworks;
+        for (let i = 0; i < cfg.count; i++) {
+            dimension.spawnParticle(cfg.p, {
+                x: loc.x + (Math.random() - 0.5) * 2,
+                y: loc.y + Math.random() * cfg.dy,
+                z: loc.z + (Math.random() - 0.5) * 2
+            });
+        }
+        for (const p of world.getAllPlayers()) {
+            try { p.playSound(cfg.sound, { location: loc }); } catch (e) {}
+        }
+    } catch (e) {}
 }
 
 function siphonResources(victim, killer) {
@@ -262,15 +361,59 @@ function broadcastDeathMessage(victim, killer, bedIntact) {
     world.sendMessage(msg);
 }
 
-function findTeamByBedLocation(loc, dimensionId) {
+export function findTeamByBedLocation(loc, dimensionId, block = null) {
     const config = getMapConfig();
-    for (const [key, tData] of Object.entries(config.teams)) {
+    
+    // 1. Direct match against saved bed coordinates (generous 4-block radius)
+    for (const [key, tData] of Object.entries(config.teams || {})) {
         if (!tData?.bed) continue;
         const b = tData.bed;
         if (b.dimension && b.dimension !== dimensionId) continue;
-        if ((loc.x - b.x) ** 2 + (loc.y - b.y) ** 2 + (loc.z - b.z) ** 2 <= 3.0) return key;
+        const distSq = (loc.x - b.x) ** 2 + (loc.y - b.y) ** 2 + (loc.z - b.z) ** 2;
+        if (distSq <= 16.0) return key;
     }
+
+    // 2. Island boundary proximity check (within 30 blocks of team base)
+    const islandTeam = findTeamByIslandLocation(loc, dimensionId, 30);
+    if (islandTeam) return islandTeam;
+
+    // 3. Bed color recognition fallback (e.g. red bed -> red, blue bed -> blue)
+    if (block) {
+        const colorTeam = extractTeamColorFromBed(block);
+        if (colorTeam) return colorTeam;
+    }
+
     return null;
+}
+
+export function findTeamByIslandLocation(loc, dimensionId, maxDistance = 25) {
+    const config = getMapConfig();
+    let closestTeam = null;
+    let closestDistSq = maxDistance * maxDistance;
+
+    for (const [key, tData] of Object.entries(config.teams || {})) {
+        if (!tData) continue;
+        // 1. Direct team chest coordinate check (within 4 blocks)
+        if (tData.chest) {
+            const c = tData.chest;
+            if (!c.dimension || c.dimension === dimensionId) {
+                const dSq = (loc.x - c.x) ** 2 + (loc.y - c.y) ** 2 + (loc.z - c.z) ** 2;
+                if (dSq <= 4.0) return key;
+            }
+        }
+
+        // 2. Distance to team spawn, bed, or generator anchor
+        const anchors = [tData.spawn, tData.bed, tData.generator].filter(Boolean);
+        for (const anchor of anchors) {
+            if (anchor.dimension && anchor.dimension !== dimensionId) continue;
+            const dSq = (loc.x - anchor.x) ** 2 + (loc.y - anchor.y) ** 2 + (loc.z - anchor.z) ** 2;
+            if (dSq < closestDistSq) {
+                closestDistSq = dSq;
+                closestTeam = key;
+            }
+        }
+    }
+    return closestTeam;
 }
 
 function handleBedDestroyed(targetTeamId, breaker, breakerTeamId) {
@@ -305,7 +448,9 @@ export function handlePlayerRespawn(player, teamId) {
 
     const config = getMapConfig();
     const spawnPos = config.teams[teamId]?.spawn;
-    let secondsLeft = 5;
+    const rules = storage.getGameRules ? storage.getGameRules() : {};
+    let secondsLeft = Math.max(1, rules.respawnSeconds || 5);
+    const shieldTicks = Math.max(20, (rules.respawnProtectionSeconds ?? 3) * 20);
 
     try { player.setGameMode(GameMode.spectator); } catch (e) {}
 
@@ -334,10 +479,10 @@ export function handlePlayerRespawn(player, teamId) {
 
             try {
                 player.setGameMode(GameMode.survival);
-                player.runCommand("effect @s clear");
-                player.runCommand("effect @s resistance 3 255 true");
-                player.runCommand("effect @s instant_health 1 255 true");
-                player.runCommand("effect @s saturation 1 255 true");
+                player.clearEffects();
+                player.addEffect("resistance", shieldTicks, { amplifier: 255, showParticles: false });
+                player.addEffect("instant_health", 20, { amplifier: 255, showParticles: false });
+                player.addEffect("saturation", 20, { amplifier: 255, showParticles: false });
 
                 // Tiered Equipment Downgrades & Auto-Equip
                 applyTierDowngrades(player);
@@ -438,15 +583,59 @@ export function checkWinCondition() {
     }
 }
 
-export function rollbackArena() {
-    for (const [, data] of placedBlocks) {
+export function restoreTeamBeds() {
+    const config = getMapConfig();
+    const bedBlockMap = {
+        red: "minecraft:red_bed",
+        blue: "minecraft:blue_bed",
+        green: "minecraft:lime_bed",
+        yellow: "minecraft:yellow_bed"
+    };
+
+    for (const [teamId, tData] of Object.entries(config.teams || {})) {
+        if (!tData?.bed) continue;
         try {
-            const dim = world.getDimension(data.dimId);
-            const block = dim.getBlock({ x: data.x, y: data.y, z: data.z });
-            if (block) block.setType("minecraft:air");
+            const dim = world.getDimension(tData.bed.dimension || "overworld");
+            const bx = Math.floor(tData.bed.x);
+            const by = Math.floor(tData.bed.y);
+            const bz = Math.floor(tData.bed.z);
+            const block = dim.getBlock({ x: bx, y: by, z: bz });
+            if (block) {
+                const bedType = bedBlockMap[teamId] || "minecraft:red_bed";
+                try {
+                    block.setType(bedType);
+                } catch (e) {
+                    try { block.setType("minecraft:bed"); } catch (e2) {}
+                }
+            }
         } catch (e) {}
     }
+}
+
+export function rollbackArena(onComplete = null) {
+    if (rollbackIntervalId !== null) {
+        system.clearRun(rollbackIntervalId);
+        rollbackIntervalId = null;
+    }
+
+    const blocksList = Array.from(placedBlocks.values());
     resetTracking();
+
+    // 1. Physically restore all team beds in the world
+    restoreTeamBeds();
+
+    // 2. Remove all placed blocks
+    for (const data of blocksList) {
+        try {
+            const dim = world.getDimension(data.dimId || "overworld");
+            const block = dim.getBlock({ x: data.x, y: data.y, z: data.z });
+            if (block && !block.isAir) {
+                block.setType("minecraft:air");
+            }
+        } catch (e) {}
+    }
+
+    if (typeof onComplete === "function") onComplete();
 }
 
 export function cleanupArena() {
@@ -466,15 +655,26 @@ export function cleanupArena() {
     const players = Array.from(world.getAllPlayers());
     for (const player of players) {
         try {
-            player.runCommand("clear @s");
-            player.runCommand("effect @s clear");
-            player.runCommand("effect @s instant_health 1 255 true");
-            player.runCommand("effect @s saturation 1 255 true");
-            player.setGameMode(GameMode.adventure);
+            clearPlayerFull(player, GameMode.adventure);
+            player.addEffect("instant_health", 20, { amplifier: 255, showParticles: false });
+            player.addEffect("saturation", 20, { amplifier: 255, showParticles: false });
         } catch (e) {}
     }
 
     const config = getMapConfig();
+
+    // Clear team base chests / vaults
+    for (const [, tData] of Object.entries(config.teams || {})) {
+        if (tData?.chest) {
+            try {
+                const dim = world.getDimension(tData.chest.dimension || "overworld");
+                const b = dim.getBlock({ x: tData.chest.x, y: tData.chest.y, z: tData.chest.z });
+                const inv = b?.getComponent("minecraft:inventory")?.container;
+                if (inv) inv.clearAll();
+            } catch (e) {}
+        }
+    }
+
     if (config.lobby) {
         const dim = world.getDimension(config.lobby.dimension || "overworld");
         for (const player of players) {

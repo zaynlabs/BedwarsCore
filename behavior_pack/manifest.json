@@ -3,11 +3,11 @@
     "header": {
         "description": "Bedwars Core behavior pack.",
         "name": "Bedwars Behavior Pack",
-        "uuid": "ee649bcf-256c-4013-9068-6a802b89d756",
+        "uuid": "fc179a32-15f2-4ad5-a7b6-1db835cf8db9",
         "version": [
             1,
-            0,
-            3
+            1,
+            0
         ],
         "min_engine_version": [
             1,
@@ -17,13 +17,13 @@
     },
     "modules": [
         {
-            "description": "Bedwars Data Module",
+            "description": "Bedwars Core Data Module",
             "type": "data",
-            "uuid": "fa6e90c8-c925-460f-8155-c8a60b753caa",
+            "uuid": "4bf61c34-eb13-4bf0-8919-61bf1dc44c9b",
             "version": [
                 1,
-                0,
-                3
+                1,
+                0
             ]
         },
         {
@@ -33,8 +33,8 @@
             "uuid": "8b5a0342-e1d9-48fe-a9b0-13f59e9cbca7",
             "version": [
                 1,
-                0,
-                3
+                1,
+                0
             ],
             "entry": "scripts/main.js"
         }
@@ -44,8 +44,8 @@
             "uuid": "66c6e9a8-3093-462a-9c36-dbb052165822",
             "version": [
                 1,
-                0,
-                3
+                1,
+                0
             ]
         },
         {
